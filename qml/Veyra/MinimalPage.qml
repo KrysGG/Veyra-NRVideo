@@ -153,7 +153,7 @@ VPage {
         title: qsTr("片源")
         items: [{ label: qsTr("打开文件…"), icon: "folder", act: "file" },
                 { label: qsTr("播放地址…"), icon: "cast", act: "network" },
-                { label: qsTr("PS5 串流…"), icon: "gamepad", act: "ps5" },
+                { label: qsTr("PS5 streaming…"), icon: "gamepad", act: "ps5" },
                 { label: qsTr("PC 串流…"), icon: "cast", act: "moonlight" },
                 { label: qsTr("Xbox 串流…"), icon: "gamepad", act: "xbox" },
                 { label: qsTr("屏幕捕获…"), icon: "monitor", act: "screen" },

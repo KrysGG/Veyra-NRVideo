@@ -39,7 +39,7 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
         const bool ok=source.connect(desc);
         if(!ok){retryWasRpInUse=source.nativeSnapshot().startupRetryAllowed;retry=recovery.poll(milliseconds(),false,true)==remoteplay::StreamRecovery::Action::Reconnect;}
         {std::lock_guard lock(mutex_);publishedInfo_=source.info();if(!initialized_)started_=ok;failed_=!ok&&!retry;initialized_=true;telemetryInbox_=source.telemetryInbox();
-            if(failed_)recovery_.message=desc.controlOnly?L"PS5 手柄控制连接失败，请检查主机及网络；已保存的配对无需重输。":L"PS5 串流连接失败，请检查主机及网络；已保存的配对无需重输。";}
+            if(failed_)recovery_.message=desc.controlOnly?L"PS5 controller control could not connect; check the console and network. Saved pairing does not need to be re-entered.":L"PS5 streaming connection failed; check the console and network. Saved pairing does not need to be re-entered.";}
         ready_.notify_all();
         if(ok&&desc.controlOnly) {
             // PS5 手柄控制: the capture card is the picture. No decoder, no WASAPI,
@@ -87,10 +87,10 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
                     const auto action=recovery.poll(milliseconds(),snapshot.state==remoteplay::SessionState::LoginPinRequired,snapshot.state==remoteplay::SessionState::Failed,native.automaticRetryAllowed,native.startupRetryAllowed);
                     if(action==remoteplay::StreamRecovery::Action::Reconnect){retryWasRpInUse=native.startupRetryAllowed;retry=true;break;}
                     if(action==remoteplay::StreamRecovery::Action::Fail){
-                        log::error("remoteplay-recovery",std::format("controller-only recovery stopped attempts={} quitReason={} error={}",recovery.reconnects(),native.lastQuitReason,snapshot.errorCode));
+                        log::error("remoteplay-recovery",std::format("controller-only recovery stopped attempts={} quitReason={} error={} why=\"{}\"",recovery.reconnects(),native.lastQuitReason,snapshot.errorCode,native.quitText));
                         std::lock_guard lock(mutex_);failed_=true;recovery_.active=false;
-                        recovery_.message=snapshot.state==remoteplay::SessionState::LoginPinRequired?L"等待 PS5 登录 PIN 超时，请重新连接。":native.startupRetryAllowed?L"PS5 仍被串流会话占用，请结束其他串流或稍后重试；无需重新配对。":!native.automaticRetryAllowed?L"PS5 已结束或拒绝串流，请检查主机状态后重新连接。":L"PS5 手柄控制没有恢复，请检查主机及网络后重新打开；无需重新配对。";
-                        recovery_.message+=std::format(L"（终止码 {} / 错误 {}）",native.lastQuitReason,snapshot.errorCode);break;
+                        recovery_.message=snapshot.state==remoteplay::SessionState::LoginPinRequired?L"Timed out waiting for the PS5 sign-in PIN; reconnect.":native.startupRetryAllowed?L"The PS5 is still busy with a streaming session; end the other stream or try again later. No need to pair again.":!native.automaticRetryAllowed?L"The PS5 ended or refused the stream; check the console and reconnect.":L"PS5 controller control did not recover; check the console and network, then turn it on again. No need to pair again.";
+                        recovery_.message+=std::format(L" (exit code {} / error {})",native.lastQuitReason,snapshot.errorCode);break;
                     }
                 }
                 now=std::chrono::steady_clock::now();
@@ -196,13 +196,13 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
                     const auto action=recovery.poll(milliseconds(),snapshot.state==remoteplay::SessionState::LoginPinRequired,result==SourceReadStatus::Error,native.automaticRetryAllowed,native.startupRetryAllowed);
                     if(action==remoteplay::StreamRecovery::Action::Keyframe){
                         source.recoverVideo();log::warn("remoteplay-recovery",std::format("request keyframe; received={} decoded={} videoCallbacks={} rejected={} packetReceived={} packetLost={}",snapshot.video.accessUnits,snapshot.decodedFrames,native.videoCallbacks,native.callbackRejected,native.packetReceived,native.packetLost));
-                        std::lock_guard lock(mutex_);recovery_.active=true;recovery_.message=L"画面中断，正在请求关键帧恢复…";
+                        std::lock_guard lock(mutex_);recovery_.active=true;recovery_.message=L"Picture interrupted; requesting a keyframe to recover…";
                     }else if(action==remoteplay::StreamRecovery::Action::Reconnect){retryWasRpInUse=native.startupRetryAllowed;retry=true;break;}
                     else if(action==remoteplay::StreamRecovery::Action::Fail){
-                        log::error("remoteplay-recovery",std::format("recovery stopped attempts={} quitReason={} error={}",recovery.reconnects(),native.lastQuitReason,snapshot.errorCode));
+                        log::error("remoteplay-recovery",std::format("recovery stopped attempts={} quitReason={} error={} why=\"{}\"",recovery.reconnects(),native.lastQuitReason,snapshot.errorCode,native.quitText));
                         std::lock_guard lock(mutex_);failed_=true;recovery_.active=false;
-                        recovery_.message=snapshot.state==remoteplay::SessionState::LoginPinRequired?L"等待 PS5 登录 PIN 超时，请重新连接。":native.startupRetryAllowed?L"PS5 仍被串流会话占用，请结束其他串流或稍后重试；无需重新配对。":!native.automaticRetryAllowed?L"PS5 已结束或拒绝串流，请检查主机状态后重新连接。":L"PS5 串流未恢复，请检查主机及网络后点击连接；无需重新配对。";
-                        recovery_.message+=std::format(L"（终止码 {} / 错误 {}）",native.lastQuitReason,snapshot.errorCode);break;
+                        recovery_.message=snapshot.state==remoteplay::SessionState::LoginPinRequired?L"Timed out waiting for the PS5 sign-in PIN; reconnect.":native.startupRetryAllowed?L"The PS5 is still busy with a streaming session; end the other stream or try again later. No need to pair again.":!native.automaticRetryAllowed?L"The PS5 ended or refused the stream; check the console and reconnect.":L"PS5 streaming did not recover; check the console and network, then click Connect. No need to pair again.";
+                        recovery_.message+=std::format(L" (exit code {} / error {})",native.lastQuitReason,snapshot.errorCode);break;
                     }
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 }
@@ -211,15 +211,15 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
     } catch(const std::exception& e) {
         log::error("remoteplay",e.what());
         retry=false;
-        {std::lock_guard lock(mutex_);failed_=true;initialized_=true;recovery_.message=L"PS5 串流处理异常，已停止自动恢复，请查看日志。";}
+        {std::lock_guard lock(mutex_);failed_=true;initialized_=true;recovery_.message=L"PS5 streaming hit an error; automatic recovery stopped. See the log.";}
         ready_.notify_all();
     }
     if(retry&&!stop.stop_requested()){
         std::lock_guard lock(mutex_);
         recovery_={true,recovery.episodeRetries(),retryWasRpInUse
-            ?std::format(L"PS5 正在释放上一个串流会话，等待后自动重试（{}/3）…",recovery.episodeRetries())
-            :desc.controlOnly?std::format(L"PS5 手柄控制中断，正在重新连接（{}/3）…",recovery.episodeRetries())
-            :std::format(L"串流中断，正在重新连接（{}/3）…",recovery.episodeRetries())};
+            ?std::format(L"The PS5 is releasing the previous streaming session; retrying automatically ({}/3)…",recovery.episodeRetries())
+            :desc.controlOnly?std::format(L"PS5 controller control interrupted, reconnecting ({}/3)…",recovery.episodeRetries())
+            :std::format(L"Stream interrupted, reconnecting ({}/3)…",recovery.episodeRetries())};
         latest_.reset();pendingControllers_.clear();controller_={};feedback_={};
     }
     log::info("remoteplay-recovery",std::format("teardown begin attempt={} retry={} cancelled={}",recovery.reconnects(),retry,stop.stop_requested()));
