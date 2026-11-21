@@ -44,6 +44,9 @@ struct NativeSnapshot {
     bool startupRetryAllowed=false; // Only transient RP_IN_USE, never an auth rejection.
     int64_t serverTargetBitrate=-1; // Raw upstream field; diagnostic opt-in only.
     uint64_t qualityReports=0;
+    // Why the console ended the session (upstream quit reason name, the PS5's
+    // own reason text and the last upstream error line). Diagnostic only.
+    std::string quitText;
 };
 BackendResult initializeChiaki();
 class ChiakiBackend {

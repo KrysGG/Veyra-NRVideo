@@ -10,6 +10,8 @@
 #include <chiaki/controller.h>
 #include <chiaki/orientation.h>
 #include <cmath>
+#include <cctype>
+#include <string>
 #include <chiaki/log.h>
 #include <algorithm>
 #include <atomic>
@@ -71,6 +73,7 @@ struct ChiakiBackend::Impl {
     ChiakiOrientationTracker orientation{};ChiakiAccelNewZero accelZero{};
     uint64_t lastMotion=0;
     std::mutex feedbackMutex;ControllerFeedback feedback;
+    std::string quitText,lastError; // guarded by feedbackMutex
 
     static void logCallback(ChiakiLogLevel level,const char* message,void* user) noexcept {
         auto& self=*static_cast<Impl*>(user);
@@ -80,6 +83,13 @@ struct ChiakiBackend::Impl {
         }
         // Raw upstream log strings/hexdumps may contain keys. Do not forward them.
         if(level==CHIAKI_LOG_ERROR)++self.errors;
+        // Keep the last short error line for the quit diagnostic. Lines with a
+        // long hex run (keys, hexdumps) are never kept.
+        if(message&&level==CHIAKI_LOG_ERROR){
+            const std::string_view text=message;int run=0;bool secret=false;
+            for(const char ch:text){run=std::isxdigit(static_cast<unsigned char>(ch))?run+1:0;if(run>=16){secret=true;break;}}
+            if(!secret){try{std::lock_guard lock(self.feedbackMutex);self.lastError.assign(text.substr(0,160));}catch(...){}}
+        }
         if(level==CHIAKI_LOG_WARNING)++self.warnings;
         // Classify in memory; no upstream strings or hexdumps leave this callback.
         if(message&&(level==CHIAKI_LOG_ERROR||level==CHIAKI_LOG_WARNING)){
@@ -96,6 +106,11 @@ struct ChiakiBackend::Impl {
         case CHIAKI_EVENT_LOGIN_PIN_REQUEST:self.token.loginPinRequired();break;
         case CHIAKI_EVENT_QUIT:
             self.connected=false;self.quitReason=static_cast<int>(event->quit.reason);
+            try{std::lock_guard lock(self.feedbackMutex);
+                self.quitText=chiaki_quit_reason_string(event->quit.reason);
+                if(event->quit.reason_str&&*event->quit.reason_str)self.quitText+=std::string(" / console: ")+std::string(event->quit.reason_str).substr(0,160);
+                if(!self.lastError.empty())self.quitText+=" / last error: "+self.lastError;
+            }catch(...){}
             // A remote termination is not a successful decoded EOF.
             self.token.failed(2000+static_cast<int>(event->quit.reason));break;
         case CHIAKI_EVENT_RUMBLE:{std::lock_guard lock(self.feedbackMutex);self.feedback.rumble=true;self.feedback.left=event->rumble.left;self.feedback.right=event->rumble.right;break;}
@@ -294,6 +309,7 @@ NativeSnapshot ChiakiBackend::snapshot()const{
     NativeSnapshot out{s.started.load(),s.connected.load(),s.warnings.load(),s.errors.load(),s.videoCallbacks.load(),s.audioCallbacks.load(),s.quitReason.load(),s.apiError.load()};
     out.callbackRejected=s.callbackRejected;out.transportErrors=s.transportErrors;out.assemblyErrors=s.assemblyErrors;
     out.serverTargetBitrate=s.serverTargetBitrate;out.qualityReports=s.qualityReports;
+    {std::lock_guard lock(s.feedbackMutex);out.quitText=s.quitText;}
     // Upstream packet window may reset itself; do not label this cumulative UDP.
     if(s.initialized)chiaki_packet_stats_get(&s.session.stream_connection.packet_stats,false,&out.packetReceived,&out.packetLost);
     // After a stopped session the PS5 may briefly still report RP_IN_USE.

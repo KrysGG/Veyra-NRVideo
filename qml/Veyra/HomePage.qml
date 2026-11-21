@@ -224,7 +224,7 @@ VPage {
                 switch (act) {
                 case "file": return qsTr("MP4 · MKV · 图片")
                 case "capture": return veyra.hasCaptureSession ? veyra.captureSessionSummary.split(" · ")[0] : qsTr("HDMI 采集设备")
-                case "ps5": return veyra.remotePlayHost.length > 0 ? qsTr("已保存主机 ") + veyra.remotePlayHost : qsTr("局域网串流")
+                case "ps5": return veyra.remotePlayHost.length > 0 ? qsTr("Saved host ") + veyra.remotePlayHost : qsTr("LAN streaming")
                 case "moonlight": return veyra.moonlight && veyra.moonlight.state.lastLabel ? veyra.moonlight.state.lastLabel : qsTr("Sunshine 主机")
                 case "xbox": return veyra.xbox && veyra.xbox.state.lastLabel ? veyra.xbox.state.lastLabel : qsTr("账号登录 · 实验")
                 default: return qsTr("窗口或显示器")
@@ -235,7 +235,7 @@ VPage {
                 model: [
                     { glyph: "folder", title: qsTr("打开视频"), act: "file" },
                     { glyph: "video", title: qsTr("采集卡"), act: "capture" },
-                    { glyph: "gamepad", title: qsTr("PS5 串流"), act: "ps5" },
+                    { glyph: "gamepad", title: qsTr("PS5 streaming"), act: "ps5" },
                     { glyph: "cast", title: qsTr("PC 串流"), act: "moonlight" },
                     { glyph: "gamepad", title: qsTr("Xbox 串流"), act: "xbox" },
                     { glyph: "monitor", title: qsTr("屏幕捕获"), act: "screen" }
@@ -314,7 +314,7 @@ VPage {
                         anchors.right: parent.right
                         anchors.margins: 12
                         visible: modelData.act === "capture" && veyra.ps5Control.enabled === true
-                        text: qsTr("PS5 手柄")
+                        text: qsTr("PS5 pad")
                         kind: "acc"
                     }
                     HoverHandler { id: cardHover; cursorShape: Qt.PointingHandCursor }

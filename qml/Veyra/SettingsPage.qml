@@ -1239,21 +1239,21 @@ VPage {
                     Layout.fillWidth: true
                     spacing: 12
                     visible: root.section === "ps5"
-                    VH1 { text: qsTr("PS5 串流") }
+                    VH1 { text: qsTr("PS5 streaming") }
                     Text {
-                        text: qsTr("主机配对凭据加密保存在用户数据目录。")
+                        text: qsTr("Console pairing credentials are encrypted in the user data directory.")
                         color: Theme.t2
                         font.family: Theme.fontUi
                         font.pixelSize: Theme.fsBody
                     }
                     VGroup {
                         VRow {
-                            label: qsTr("已保存主机")
-                            hint: (veyra.ps5.host || "").length > 0 ? veyra.ps5.host + (veyra.remotePlayState.length > 0 ? " · " + veyra.remotePlayState : "") : qsTr("还没有配对的主机")
-                            VButton { text: qsTr("管理"); onClicked: veyra.openPs5Dialog() }
+                            label: qsTr("Saved host")
+                            hint: (veyra.ps5.host || "").length > 0 ? veyra.ps5.host + (veyra.remotePlayState.length > 0 ? " · " + veyra.remotePlayState : "") : qsTr("No paired hosts yet")
+                            VButton { text: qsTr("Manage"); onClicked: veyra.openPs5Dialog() }
                         }
                         VRow {
-                            label: qsTr("画质")
+                            label: qsTr("Quality")
                             VSelect {
                                 objectName: "set-ps5-quality"
                                 implicitWidth: 170
@@ -1264,8 +1264,8 @@ VPage {
                             }
                         }
                         VRow {
-                            label: qsTr("编码")
-                            hint: qsTr("HDR 需要 PS5 实际输出 HDR 且 Windows HDR 开启")
+                            label: qsTr("Codec")
+                            hint: qsTr("HDR needs the PS5 to actually output HDR and Windows HDR to be on")
                             VSeg {
                                 objectName: "set-ps5-codec"
                                 options: [{ id: "0", label: "H.264" }, { id: "1", label: "H.265" }, { id: "2", label: "H.265 HDR" }]
@@ -1274,8 +1274,8 @@ VPage {
                             }
                         }
                         VRow {
-                            label: qsTr("请求码率")
-                            hint: qsTr("发给 PS5 的带宽请求，主机不保证达到")
+                            label: qsTr("Requested bitrate")
+                            hint: qsTr("Bandwidth requested from the PS5; the console does not guarantee it")
                             VSelect {
                                 objectName: "set-ps5-bitrate"
                                 implicitWidth: 130
@@ -1286,13 +1286,13 @@ VPage {
                             }
                         }
                         VRow {
-                            label: qsTr("PSN 账号")
-                            hint: qsTr("在 PSNTools 网页获取 Account ID，再到 PS5 串流窗口填写并配对。")
+                            label: qsTr("PSN account")
+                            hint: qsTr("Get your Account ID on PSNTools, then enter it in the PS5 streaming window to pair.")
                             hintBelow: true
                             RowLayout {
                                 spacing: 6
-                                VButton { objectName: "set-ps5-account-lookup"; text: qsTr("获取 Account ID"); ghost: true; onClicked: veyra.ps5OpenAccountChecker() }
-                                VButton { objectName: "set-ps5-pairing"; text: qsTr("配对设置"); ghost: true; onClicked: veyra.openPs5Dialog() }
+                                VButton { objectName: "set-ps5-account-lookup"; text: qsTr("Get Account ID"); ghost: true; onClicked: veyra.ps5OpenAccountChecker() }
+                                VButton { objectName: "set-ps5-pairing"; text: qsTr("Pairing settings"); ghost: true; onClicked: veyra.openPs5Dialog() }
                             }
                         }
                     }
@@ -1305,7 +1305,7 @@ VPage {
                             id: psNote
                             anchors.fill: parent
                             anchors.margins: 10
-                            text: qsTr("这里和 PS5 串流窗口是同一份设置，下次连接时一起保存到该主机的配对档案。")
+                            text: qsTr("These are the same settings as in the PS5 streaming window; they are saved to the host's pairing profile at the next connection.")
                             color: Theme.t2
                             font.family: Theme.fontUi
                             font.pixelSize: Theme.fsSmall
